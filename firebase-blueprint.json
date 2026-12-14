@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Textbook Project",
+      "description": "A textbook manuscript with editorial metadata, discipline template, and citation style.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase UID of the book author."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Main title of the textbook."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Subtitle of the textbook."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display name of the author or editorial team."
+        },
+        "discipline": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Academic discipline or subject category."
+        },
+        "audienceLevel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Target educational level."
+        },
+        "edition": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Edition label such as First Edition."
+        },
+        "isbn": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional ISBN identifier."
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Imprint or university press name."
+        },
+        "citationStyle": {
+          "type": "string",
+          "enum": ["APA", "MLA", "Chicago", "IEEE", "Harvard"],
+          "description": "Active bibliographic formatting standard."
+        },
+        "templateId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Identifier of the book blueprint template."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Local asset path for the book cover artwork."
+        },
+        "targetWordCount": {
+          "type": "integer",
+          "description": "Planned word count goal for the manuscript."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Abstract or course catalog synopsis."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subtitle",
+        "authorName",
+        "discipline",
+        "audienceLevel",
+        "edition",
+        "isbn",
+        "publisher",
+        "citationStyle",
+        "templateId",
+        "coverImage",
+        "targetWordCount",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Chapter": {
+      "title": "Textbook Chapter",
+      "description": "A chapter, front-matter, or back-matter section belonging to a textbook.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matterType": {
+          "type": "string",
+          "enum": ["front", "body", "back"]
+        },
+        "orderIndex": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "learningObjectives": {
+          "type": "array",
+          "description": "Up to 12 learning objectives for the chapter."
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["outline", "drafting", "review", "final"]
+        },
+        "targetWords": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookId",
+        "matterType",
+        "orderIndex",
+        "title",
+        "subtitle",
+        "learningObjectives",
+        "content",
+        "notes",
+        "status",
+        "targetWords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Citation": {
+      "title": "Bibliographic Citation",
+      "description": "A reference source associated with a textbook.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "citeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_:\\-\\.]+$"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["book", "article", "conference", "web", "archive", "dataset"]
+        },
+        "authors": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "publication": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "volume": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "issue": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "pages": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "doiOrUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "annotation": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookId",
+        "citeKey",
+        "sourceType",
+        "authors",
+        "year",
+        "title",
+        "publication",
+        "volume",
+        "issue",
+        "pages",
+        "publisher",
+        "doiOrUrl",
+        "annotation",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GlossaryTerm": {
+      "title": "Glossary Term",
+      "description": "A defined key term for the textbook back-matter glossary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "term": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "chapterRef": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookId",
+        "term",
+        "definition",
+        "chapterRef",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Top-level collection of textbooks owned by individual authors."
+    },
+    "/books/{bookId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Chapters and front/back matter sections belonging to a textbook."
+    },
+    "/books/{bookId}/citations/{citationId}": {
+      "schema": { "$ref": "#/entities/Citation" },
+      "description": "Academic sources and citations for a textbook."
+    },
+    "/books/{bookId}/glossary/{termId}": {
+      "schema": { "$ref": "#/entities/GlossaryTerm" },
+      "description": "Defined glossary terms for a textbook."
+    }
+  }
+}

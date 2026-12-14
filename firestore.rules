@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCiteKey(key) {
+      return key is string && key.size() >= 1 && key.size() <= 80 && key.matches('^[a-zA-Z0-9_:\\-\\.]+$');
+    }
+
+    function isBookOwner(bookId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/books/$(bookId)) &&
+        get(/databases/$(database)/documents/books/$(bookId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'subtitle', 'authorName', 'discipline',
+          'audienceLevel', 'edition', 'isbn', 'publisher', 'citationStyle',
+          'templateId', 'coverImage', 'targetWordCount', 'description',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'subtitle', 'authorName', 'discipline',
+          'audienceLevel', 'edition', 'isbn', 'publisher', 'citationStyle',
+          'templateId', 'coverImage', 'targetWordCount', 'description',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.subtitle is string && data.subtitle.size() <= 300 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 160 &&
+        data.discipline is string && data.discipline.size() <= 80 &&
+        data.audienceLevel is string && data.audienceLevel.size() <= 80 &&
+        data.edition is string && data.edition.size() <= 60 &&
+        data.isbn is string && data.isbn.size() <= 40 &&
+        data.publisher is string && data.publisher.size() <= 120 &&
+        data.citationStyle in ['APA', 'MLA', 'Chicago', 'IEEE', 'Harvard'] &&
+        data.templateId is string && data.templateId.size() <= 80 &&
+        data.coverImage is string && data.coverImage.size() <= 300 &&
+        data.targetWordCount is int && data.targetWordCount >= 0 && data.targetWordCount <= 1000000 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLearningObjectives(listVal) {
+      return listVal is list &&
+        listVal.size() <= 12 &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 400));
+    }
+
+    function isValidChapter(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookId', 'matterType', 'orderIndex', 'title',
+          'subtitle', 'learningObjectives', 'content', 'notes',
+          'status', 'targetWords', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'bookId', 'matterType', 'orderIndex', 'title',
+          'subtitle', 'learningObjectives', 'content', 'notes',
+          'status', 'targetWords', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.bookId) &&
+        data.matterType in ['front', 'body', 'back'] &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 500 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.subtitle is string && data.subtitle.size() <= 300 &&
+        isValidLearningObjectives(data.learningObjectives) &&
+        data.content is string && data.content.size() <= 350000 &&
+        data.notes is string && data.notes.size() <= 20000 &&
+        data.status in ['outline', 'drafting', 'review', 'final'] &&
+        data.targetWords is int && data.targetWords >= 0 && data.targetWords <= 200000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCitation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookId', 'citeKey', 'sourceType', 'authors',
+          'year', 'title', 'publication', 'volume', 'issue',
+          'pages', 'publisher', 'doiOrUrl', 'annotation',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'bookId', 'citeKey', 'sourceType', 'authors',
+          'year', 'title', 'publication', 'volume', 'issue',
+          'pages', 'publisher', 'doiOrUrl', 'annotation',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.bookId) &&
+        isValidCiteKey(data.citeKey) &&
+        data.sourceType in ['book', 'article', 'conference', 'web', 'archive', 'dataset'] &&
+        data.authors is string && data.authors.size() >= 1 && data.authors.size() <= 500 &&
+        data.year is string && data.year.size() <= 20 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 400 &&
+        data.publication is string && data.publication.size() <= 300 &&
+        data.volume is string && data.volume.size() <= 40 &&
+        data.issue is string && data.issue.size() <= 40 &&
+        data.pages is string && data.pages.size() <= 40 &&
+        data.publisher is string && data.publisher.size() <= 200 &&
+        data.doiOrUrl is string && data.doiOrUrl.size() <= 500 &&
+        data.annotation is string && data.annotation.size() <= 2000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGlossaryTerm(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookId', 'term', 'definition', 'chapterRef', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'bookId', 'term', 'definition', 'chapterRef', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.bookId) &&
+        data.term is string && data.term.size() >= 1 && data.term.size() <= 150 &&
+        data.definition is string && data.definition.size() >= 1 && data.definition.size() <= 2000 &&
+        data.chapterRef is string && data.chapterRef.size() <= 150 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /books/{bookId} {
+      allow get: if isSignedIn() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'authorName', 'discipline', 'audienceLevel',
+            'edition', 'isbn', 'publisher', 'coverImage', 'targetWordCount',
+            'description', 'citationStyle', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['citationStyle', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+
+      match /chapters/{chapterId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(chapterId) &&
+          existing().ownerId == request.auth.uid && isBookOwner(bookId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid && isBookOwner(bookId);
+
+        allow create: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(chapterId) &&
+          isValidChapter(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().bookId == bookId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBookOwner(bookId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(chapterId) &&
+          isValidChapter(incoming()) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().bookId == existing().bookId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isBookOwner(bookId) && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subtitle', 'learningObjectives', 'content', 'notes',
+              'status', 'targetWords', 'matterType', 'orderIndex', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'matterType', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(chapterId) &&
+          existing().ownerId == request.auth.uid &&
+          isBookOwner(bookId);
+      }
+
+      match /citations/{citationId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(citationId) &&
+          existing().ownerId == request.auth.uid && isBookOwner(bookId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid && isBookOwner(bookId);
+
+        allow create: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(citationId) &&
+          isValidCitation(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().bookId == bookId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBookOwner(bookId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(citationId) &&
+          isValidCitation(incoming()) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().bookId == existing().bookId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isBookOwner(bookId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'citeKey', 'sourceType', 'authors', 'year', 'title',
+            'publication', 'volume', 'issue', 'pages', 'publisher',
+            'doiOrUrl', 'annotation', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(citationId) &&
+          existing().ownerId == request.auth.uid &&
+          isBookOwner(bookId);
+      }
+
+      match /glossary/{termId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(termId) &&
+          existing().ownerId == request.auth.uid && isBookOwner(bookId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid && isBookOwner(bookId);
+
+        allow create: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(termId) &&
+          isValidGlossaryTerm(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().bookId == bookId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBookOwner(bookId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(termId) &&
+          isValidGlossaryTerm(incoming()) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().bookId == existing().bookId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isBookOwner(bookId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'term', 'definition', 'chapterRef', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(bookId) && isValidId(termId) &&
+          existing().ownerId == request.auth.uid &&
+          isBookOwner(bookId);
+      }
+    }
+  }
+}

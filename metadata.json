@@ -1,0 +1,6 @@
+{
+  "name": "FolioPress — Textbook Writing Studio",
+  "description": "An editorial textbook authoring studio with discipline blueprints, pedagogical block templates, academic citation tools, and AI chapter outlining.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
